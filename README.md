@@ -1,13 +1,12 @@
 # triplestore
 
 A [QLever](https://github.com/ad-freiburg/qlever) SPARQL store loading the
-output of all nine IISG ETL pipelines, each into its own named graph, to
+output of all eight IISG ETL pipelines, each into its own named graph, to
 verify (and let you query) how they interlink:
 
 | Graph | From |
 |---|---|
 | `https://iisg.amsterdam/graph/biblio` | [biblio-etl](https://github.com/knaw-iisg/biblio-etl) |
-| `https://iisg.amsterdam/graph/archive` | [archive-etl](https://github.com/knaw-iisg/archive-etl) |
 | `https://iisg.amsterdam/graph/findingaid` | [findingaid-etl](https://github.com/knaw-iisg/findingaid-etl) |
 | `https://iisg.amsterdam/graph/iiif` | [iisg-iiif](https://github.com/knaw-iisg/iisg-iiif) |
 | `https://iisg.amsterdam/graph/authority` | [authorities-etl](https://github.com/knaw-iisg/authorities-etl) |
@@ -43,7 +42,6 @@ before indexing:
 ```bash
 mkdir -p sources
 ln ../biblio-etl/derived/biblio.nt sources/biblio.nt
-ln ../archive-etl/derived/archive.nt sources/archive.nt
 ln ../findingaid-etl/derived/findingaid.nt sources/findingaid.nt
 ln ../iisg-iiif/data/iiif.nt sources/iiif.nt
 ln ../authorities-etl/derived/authorities.nt sources/authorities.nt
@@ -97,6 +95,18 @@ a query end-to-end before fixing it.)
 Everything's in `Qleverfile` -- port, memory limits, cache size, which files
 load into which graph. Re-run `qlever index` after changing `[index]`
 settings, or just `qlever stop && qlever start` for `[server]` settings.
+
+## Archives come from findingaid-etl only
+
+Archival collections used to be loaded twice: archive-etl's flat MARC
+record into `graph/archive` and findingaid-etl's EAD hierarchy into
+`graph/findingaid`, both on the same `collection:<id>` IRI. findingaid-etl
+now carries every collection-level fact archive-etl added (see its
+README), so archive-etl was retired and `graph/archive` no longer exists.
+That also removes the duplicate languages (lexvo ISO 639-3 *and* LoC
+ISO 639-2), access texts and dataset memberships the shared IRI collected.
+The `archive` numbers and `collection_interlink_check.rq` below are kept
+as history of the two-pipeline setup; that query no longer exists.
 
 ## Interlink verification results (2026-09-28 full harvest, post-fix)
 
