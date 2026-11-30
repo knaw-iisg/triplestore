@@ -9,7 +9,7 @@
 
 [data]
 NAME        = iisg
-DESCRIPTION = IISG knowledge graph: biblio-etl, findingaid-etl, iisg-iiif, authorities-etl, dataverse-etl, orcid-etl, events-etl, identity-etl outputs, each in its own named graph
+DESCRIPTION = IISG knowledge graph: biblio-etl, archive-etl, iisg-iiif, authorities-etl, dataverse-etl, orcid-etl, events-etl, identity-etl outputs, each in its own named graph
 
 [index]
 INPUT_FILES      = sources/*

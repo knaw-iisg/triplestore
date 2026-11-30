@@ -1,6 +1,6 @@
 # Interlink verification: authorities-etl mints IRIs under the exact same
 # person:/organization:/place:/topic:/period:/form:/title:/event:
-# namespaces that biblio-etl and archive-etl reference but leave nameless.
+# namespaces that biblio-etl and archive-marc-etl reference but leave nameless.
 # This lists every authority-namespace IRI that has triples in BOTH the
 # authority graph AND at least one of biblio/archive/findingaid's graphs --
 # i.e., the interlinking actually connected something, not just two

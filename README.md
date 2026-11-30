@@ -7,7 +7,7 @@ verify (and let you query) how they interlink:
 | Graph | From |
 |---|---|
 | `https://iisg.amsterdam/graph/biblio` | [biblio-etl](https://github.com/knaw-iisg/biblio-etl) |
-| `https://iisg.amsterdam/graph/findingaid` | [findingaid-etl](https://github.com/knaw-iisg/findingaid-etl) |
+| `https://iisg.amsterdam/graph/findingaid` | [archive-etl](https://github.com/knaw-iisg/archive-etl) |
 | `https://iisg.amsterdam/graph/iiif` | [iisg-iiif](https://github.com/knaw-iisg/iisg-iiif) |
 | `https://iisg.amsterdam/graph/authority` | [authorities-etl](https://github.com/knaw-iisg/authorities-etl) |
 | `https://iisg.amsterdam/graph/dataverse` | [dataverse-etl](https://github.com/knaw-iisg/dataverse-etl) |
@@ -42,7 +42,7 @@ before indexing:
 ```bash
 mkdir -p sources
 ln ../biblio-etl/derived/biblio.nt sources/biblio.nt
-ln ../findingaid-etl/derived/findingaid.nt sources/findingaid.nt
+ln ../archive-etl/derived/findingaid.nt sources/findingaid.nt
 ln ../iisg-iiif/data/iiif.nt sources/iiif.nt
 ln ../authorities-etl/derived/authorities.nt sources/authorities.nt
 ```
@@ -96,13 +96,13 @@ Everything's in `Qleverfile` -- port, memory limits, cache size, which files
 load into which graph. Re-run `qlever index` after changing `[index]`
 settings, or just `qlever stop && qlever start` for `[server]` settings.
 
-## Archives come from findingaid-etl only
+## Archives come from archive-etl only
 
-Archival collections used to be loaded twice: archive-etl's flat MARC
-record into `graph/archive` and findingaid-etl's EAD hierarchy into
-`graph/findingaid`, both on the same `collection:<id>` IRI. findingaid-etl
-now carries every collection-level fact archive-etl added (see its
-README), so archive-etl was retired and `graph/archive` no longer exists.
+Archival collections used to be loaded twice: archive-marc-etl's flat MARC
+record into `graph/archive` and archive-etl's EAD hierarchy into
+`graph/findingaid`, both on the same `collection:<id>` IRI. archive-etl
+now carries every collection-level fact archive-marc-etl added (see its
+README), so archive-marc-etl was retired and `graph/archive` no longer exists.
 That also removes the duplicate languages (lexvo ISO 639-3 *and* LoC
 ISO 639-2), access texts and dataset memberships the shared IRI collected.
 The `archive` numbers and `collection_interlink_check.rq` below are kept
@@ -118,23 +118,23 @@ dataverse 306,293 · archive 146,603 (25.8M unique triples total).
   and at least one of biblio/archive/findingaid's graphs -- confirming
   authorities-etl actually populates the names/`sameAs` that the other three
   pipelines mint but leave bare (`queries/interlink_check.rq`).
-- **5,536** `collection:<id>` IRIs have data in *both* archive-etl's graph
-  and findingaid-etl's graph (`queries/collection_interlink_check.rq`) --
-  archive-etl's flat MARC record and findingaid-etl's full EAD component
+- **5,536** `collection:<id>` IRIs have data in *both* archive-marc-etl's graph
+  and archive-etl's graph (`queries/collection_interlink_check.rq`) --
+  archive-marc-etl's flat MARC record and archive-etl's full EAD component
   hierarchy for the same archive, deliberately sharing one IRI. Spot-checked
-  on `collection:ARCH00018` (30 triples from archive-etl, 46 from
-  findingaid-etl, same subject).
+  on `collection:ARCH00018` (30 triples from archive-marc-etl, 46 from
+  archive-etl, same subject).
 
 ## A real bug this setup caught
 
 Loading the *actual full-harvest output* (not just small fixture samples)
-surfaced a bug neither biblio-etl's nor archive-etl's own test suites
+surfaced a bug neither biblio-etl's nor archive-marc-etl's own test suites
 caught: `GRAPH ?g { ?s a ?type }` on the archive graph returned only one
 result (`dataset:archive a sdo:Dataset`) -- every archive record was
 missing its own `rdf:type` entirely (and the collection-interlink count
 above was 0, not 5,536, until this was fixed -- that query specifically
 needs both graphs' `rdf:type`, so it's a clean before/after signal). Root
-cause and fix: see biblio-etl/archive-etl commit history (`text_content()`
+cause and fix: see biblio-etl/archive-marc-etl commit history (`text_content()`
 in `context.py`) -- MARC's `<leader>` element has no XML attributes, so it
 collapses to a plain string via `xmltodict` rather than `{"$text": ...}`,
 and both repos' *own test fixtures* (inherited pre-converted, not produced
@@ -145,13 +145,13 @@ full-scale output is what caught it. Both repos were re-harvested in full
 after the fix; the numbers above are post-fix.
 
 A second one, caught while building [iisg-kb-viewer](https://github.com/knaw-iisg/iisg-kb-viewer):
-biblio-etl, archive-etl, findingaid-etl and authorities-etl all minted
+biblio-etl, archive-marc-etl, archive-etl and authorities-etl all minted
 `sdo:` as `http://schema.org/`; dataverse-etl (and now orcid-etl) use
 `https://schema.org/`. [SCHEMA-AP-NDE requires the latter](https://docs.nde.nl/schema-profile/)
 ("publishers MUST use the `https://schema.org/` namespace for newly
 published datasets"), so the four were the non-compliant ones, not the
-outliers. Fixed in all four (biblio-etl#9, archive-etl#8,
-findingaid-etl#6, authorities-etl#3) and in `queries/*.rq` here; the
+outliers. Fixed in all four (biblio-etl#9, archive-marc-etl#8,
+archive-etl#6, authorities-etl#3) and in `queries/*.rq` here; the
 existing `derived/*.nt` for all four were fixed in place (a plain
 `<http://schema.org/` -> `<https://schema.org/` rewrite, not a re-harvest
 -- the namespace string was the only thing that changed) rather than
